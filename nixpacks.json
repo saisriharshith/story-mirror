@@ -1,0 +1,11 @@
+{
+  "install": {
+    "commands": ["pip install -r requirements.txt"]
+  },
+  "build": {
+    "command": "pip install -r requirements.txt && black backend tests && ruff check backend tests"
+  },
+  "start": {
+    "command": "uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"
+  }
+}

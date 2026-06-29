@@ -1,0 +1,102 @@
+name: Build Desktop Apps
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            os_name: macos
+            arch: x64
+            artifact_prefix: ""
+          - platform: macos-latest
+            os_name: macos
+            arch: arm64
+            artifact_prefix: "-arm64"
+          - platform: windows-latest
+            os_name: windows
+            arch: x64
+            artifact_prefix: ""
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build:frontend
+        working-directory: .
+
+      - name: Build Electron app
+        if: matrix.os_name == 'macos'
+        run: npx electron-builder --mac --config.asar=true
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Build Electron app (Windows)
+        if: matrix.os_name == 'windows'
+        run: npx electron-builder --win --config.asar=true
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+
+      - name: Find artifacts
+        if: matrix.os_name == 'macos'
+        run: |
+          ls -lh release/*.dmg 2>/dev/null || true
+          hdiutil create -srcfolder release/mac*/StoryMirror.app \
+            -volname StoryMirror \
+            -fs APFS \
+            -format UDZO \
+            release/StoryMirror-${{ matrix.arch }}${{ matrix.artifact_prefix }}.dmg 2>/dev/null || true
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: storymirror-${{ matrix.os_name }}-${{ matrix.arch }}
+          path: |
+            release/*.dmg
+            release/*.exe
+            release/*.nupkg
+          retention-days: 30
+
+  create-release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/**/*.dmg artifacts/**/*.exe artifacts/**/*.nupkg
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

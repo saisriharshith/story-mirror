@@ -1,0 +1,104 @@
+{
+  "name": "storymirror",
+  "version": "1.0.0",
+  "description": "Offline AI Reader Companion — Electron Desktop App",
+  "private": true,
+  "main": "electron/main.js",
+  "author": "StoryMirror",
+  "license": "AGPL-3.0",
+  "scripts": {
+    "start": "electron .",
+    "dev": "NODE_ENV=development electron .",
+    "build:frontend": "cd frontend && npm install && npm run build",
+    "build:electron": "electron-builder",
+    "build:all": "npm run build:frontend && npm run build:electron",
+    "dist": "npm run build:all",
+    "dist:mac": "npm run build:frontend && electron-builder --mac",
+    "dist:win": "npm run build:frontend && electron-builder --win",
+    "dist:linux": "npm run build:frontend && electron-builder --linux",
+    "postinstall": "electron-builder install-app-deps"
+  },
+  "dependencies": {
+    "electron-log": "^5.3.4"
+  },
+  "devDependencies": {
+    "electron": "^36.3.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.storymirror.app",
+    "productName": "StoryMirror",
+    "copyright": "Copyright © 2025 StoryMirror",
+    "directories": {
+      "output": "release",
+      "buildResources": "electron/build"
+    },
+    "files": [
+      "electron/**/*",
+      "backend/**/*",
+      "data/**/*",
+      "frontend/dist/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.js"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "electron/build/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "extendInfo": {
+        "NSAppleEventsUsageDescription": "StoryMirror needs to send Apple events for TTS narration."
+      }
+    },
+    "dmg": {
+      "title": "StoryMirror",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220,
+          "type": "file",
+          "path": "release/mac/StoryMirror.app"
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "StoryMirror"
+    },
+    "linux": {
+      "target": ["AppImage", "deb"],
+      "icon": "electron/build",
+      "category": "Office",
+      "maintainer": "StoryMirror"
+    },
+    "asar": true,
+    "asarUnpack": [
+      "data/**/*",
+      "node_modules/piper-tts/**/*"
+    ]
+  }
+}

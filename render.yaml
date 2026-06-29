@@ -1,0 +1,38 @@
+# render.yaml — StoryMirror Full Deploy
+# Deploy: https://dashboard.render.com/blueprints
+
+services:
+  # ─── FastAPI Backend (with Ollama + Piper TTS) ───
+  - type: web
+    name: storymirror-api
+    env: docker
+    region: oregon
+    plan: starter
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: OLLAMA_BASE_URL
+        value: http://localhost:11434
+      - key: OLLAMA_MODEL
+        value: qwen2.5:1.5b
+      - key: PYTHON_VERSION
+        value: "3.12"
+    disks:
+      - name: storymirror-data
+        mountPath: /data
+        sizeGB: 2
+
+  # ─── React Frontend ───
+  - type: web
+    name: storymirror-frontend
+    env: static
+    region: oregon
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    headersKey: Cache-Control
+    headersValue: no-cache, no-store, must-revalidate
+    envVars:
+      - key: VITE_API_BASE_URL
+        value: https://storymirror-api.onrender.com

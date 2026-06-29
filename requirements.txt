@@ -1,0 +1,15 @@
+fastapi==0.115.12
+uvicorn[standard]==0.32.2
+pydantic==2.13.5
+requests==2.32.3
+psutil==6.1.1
+pyttsx3==2.90
+sqlalchemy==2.0.36
+edge-tts==6.1.12
+piper-tts==1.2.0
+onnxruntime==1.20.1
+pytest==8.3.4
+ruff==0.11.2
+black==24.10.0
+bandit==1.7.10
+httpx==0.28.1
